@@ -1,1 +1,102 @@
-<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>MeghLabs AI Agent</title><style>body{font-family:system-ui;background:#07122e;color:#fff;margin:0;padding:20px}.wrap{max-width:760px;margin:auto}#chat{background:rgba(255,255,255,.08);border-radius:16px;padding:16px;min-height:320px}.msg{margin:10px 0;padding:12px;border-radius:12px;background:#123a8a}.me{background:#0ea5b7;text-align:right}input,button,select{padding:12px;margin:6px 0;border-radius:10px;border:0;font-size:15px}button{background:#0ea5b7;color:#fff;font-weight:700;cursor:pointer}</style></head><body><div class="wrap"><h1>🤖 MeghLabs AI Agent</h1><p>Chat in Bangla or English. Add your own API key to use a real AI model; key stays in your browser.</p><input id="key" type="password" placeholder="API key (optional)" style="width:55%"><input id="model" placeholder="Model e.g. openai/gpt-oss-120b" style="width:38%"><div id="chat"><div class="msg">আসসালামু আলাইকুম! আমি MeghLabs AI Agent. কিভাবে সাহায্য করতে পারি?</div></div><input id="text" placeholder="Type message..." style="width:78%" onkeydown="if(event.key==='Enter')send()"><button onclick="send()">Send</button></div><script>async function send(){const t=document.getElementById('text').value.trim();if(!t)return;add(t,'me');document.getElementById('text').value='';const key=document.getElementById('key').value.trim();if(!key){add('Demo mode: API key দিলে আসল AI উত্তর দেবো। তুমি বললে: '+t);return}try{const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{method:'POST',headers:{'Content-Type':'application/json',Authorization:'Bearer '+key},body:JSON.stringify({model:document.getElementById('model').value||'openai/gpt-oss-120b',messages:[{role:'system',content:'Reply in Bengali script, simple and helpful.'},{role:'user',content:t}]})});const d=await r.json();add(d.choices?.[0]?.message?.content||JSON.stringify(d))}catch(e){add('Error: '+e.message)}}function add(s,c=''){const d=document.createElement('div');d.className='msg '+c;d.textContent=s;document.getElementById('chat').appendChild(d)}</script></body></html>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>MeghLabs AI Agent</title>
+<style>
+body{font-family:system-ui;background:#07122e;color:#fff;margin:0;padding:20px}
+.wrap{max-width:760px;margin:auto}
+#chat{background:rgba(255,255,255,.08);border-radius:16px;padding:16px;min-height:320px;max-height:60vh;overflow-y:auto}
+.msg{margin:10px 0;padding:12px;border-radius:12px;background:#123a8a;white-space:pre-wrap;word-break:break-word}
+.me{background:#0ea5b7;text-align:right}
+input,button{padding:12px;margin:6px 4px 6px 0;border-radius:10px;border:0;font-size:15px;box-sizing:border-box}
+button{background:#0ea5b7;color:#fff;font-weight:700;cursor:pointer}
+button.ghost{background:rgba(255,255,255,.14)}
+.row{display:flex;flex-wrap:wrap;align-items:center}
+</style>
+</head>
+<body>
+<div class="wrap">
+<h1>🤖 MeghLabs AI Agent</h1>
+<p>Chat in Bangla or English. Add your own API key to use a real AI model; the key stays in your browser only.</p>
+<div class="row">
+<input id="key" type="password" placeholder="API key (optional)" style="flex:2;min-width:180px" onchange="saveSettings()">
+<input id="model" placeholder="Model e.g. openai/gpt-oss-120b" style="flex:1;min-width:160px" onchange="saveSettings()">
+<button class="ghost" onclick="clearChat()">Clear chat</button>
+</div>
+<div id="chat"></div>
+<div class="row">
+<input id="text" placeholder="Type message..." style="flex:1;min-width:200px" onkeydown="if(event.key==='Enter')send()">
+<button id="sendBtn" onclick="send()">Send</button>
+</div>
+</div>
+<script>
+let history=[];
+try{history=JSON.parse(localStorage.getItem('meghlabs-ai-history')||'[]')}catch(e){history=[]}
+document.getElementById('key').value=localStorage.getItem('meghlabs-ai-key')||'';
+document.getElementById('model').value=localStorage.getItem('meghlabs-ai-model')||'';
+function saveSettings(){
+  localStorage.setItem('meghlabs-ai-key',document.getElementById('key').value.trim());
+  localStorage.setItem('meghlabs-ai-model',document.getElementById('model').value.trim());
+}
+function saveHistory(){localStorage.setItem('meghlabs-ai-history',JSON.stringify(history.slice(-40)))}
+function add(s,c){
+  const d=document.createElement('div');
+  d.className='msg '+(c||'');d.textContent=s;
+  const chat=document.getElementById('chat');
+  chat.appendChild(d);chat.scrollTop=chat.scrollHeight;
+  return d;
+}
+function clearChat(){
+  if(!confirm('Clear all chat history?'))return;
+  history=[];saveHistory();
+  document.getElementById('chat').innerHTML='';
+  add('আসসালামু আলাইকুম! আমি MeghLabs AI Agent. কিভাবে সাহায্য করতে পারি?');
+}
+if(history.length){
+  history.forEach(function(m){add(m.content,m.role==='user'?'me':'')});
+}else{
+  add('আসসালামু আলাইকুম! আমি MeghLabs AI Agent. কিভাবে সাহায্য করতে পারি?');
+}
+async function send(){
+  const box=document.getElementById('text');
+  const t=box.value.trim();if(!t)return;
+  saveSettings();
+  add(t,'me');box.value='';
+  history.push({role:'user',content:t});saveHistory();
+  const key=document.getElementById('key').value.trim();
+  if(!key){
+    const reply='Demo mode: API key দিলে আসল AI উত্তর দেবো। তুমি বললে: '+t;
+    add(reply);history.push({role:'assistant',content:reply});saveHistory();return;
+  }
+  const btn=document.getElementById('sendBtn');
+  btn.disabled=true;btn.textContent='...';
+  const wait=add('ভাবছি...');
+  try{
+    const r=await fetch('https://api.groq.com/openai/v1/chat/completions',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','Authorization':'Bearer '+key},
+      body:JSON.stringify({
+        model:document.getElementById('model').value.trim()||'openai/gpt-oss-120b',
+        messages:[{role:'system',content:'Reply in Bengali script, simple and helpful.'}].concat(history.slice(-10))
+      })
+    });
+    const d=await r.json().catch(function(){return{}});
+    let reply;
+    if(!r.ok){
+      reply='Error ('+r.status+'): '+((d.error&&d.error.message)||'API key বা model ঠিক আছে কিনা দেখো।');
+    }else{
+      reply=(d.choices&&d.choices[0]&&d.choices[0].message&&d.choices[0].message.content)||'কোনো উত্তর আসেনি, আবার চেষ্টা করো।';
+    }
+    wait.textContent=reply;
+    history.push({role:'assistant',content:reply});saveHistory();
+  }catch(e){
+    wait.textContent='Error: '+e.message+' — internet ঠিক আছে কিনা দেখো।';
+  }
+  btn.disabled=false;btn.textContent='Send';
+  box.focus();
+}
+</script>
+</body>
+</html>
